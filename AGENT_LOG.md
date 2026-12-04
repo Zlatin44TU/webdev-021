@@ -33,3 +33,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Checkpoints: Стартиране на node mcp-server/check.mjs -- npm run --silent mcp (12/12 проверки преминати) и проверка на Git статуса.
 - Went wrong: В README.md транскриптът от ръчната сесия беше непълен (отрязан в началото), а експериментът с описанието и AGENT_LOG.md не бяха попълнени.
 - Changed by hand: Възстанових пълния Session transcript, добавих изводите от експеримента с описанието и попълних логовете и токените за сесиите.
+
+## 2026-12-04 · Попълване на спецификацията за Упражнение 2
+- Goal: Създаване на попълнена спецификация за приложение за резервации на лаборатории и комплектуване на repository setup документацията.
+- Delegated: Изпълнение на официалния Exercise 2 audit, избор на приложението Lab Booking и проектиране на цели, ограничения, auth, MCP tools, UI и acceptance criteria.
+- Checkpoints: Попълнени SPEC.md, AGENTS.md, AGENT_LOG.md и USAGE.md; очаква се крайна проверка с node checks/ex2.mjs.
+- Went wrong: Никои приоритни проектни решения не бяха налични в repository-а; това затрудни избора на собствена система. Избрах посочената в заданието опция lab booking.
+- Changed by hand: Формулирани са 10 проверими acceptance criteria и план за fallback на model feature без директно записване на резервации от модела.
