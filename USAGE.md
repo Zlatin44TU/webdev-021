@@ -7,6 +7,7 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 | 2026-10-14 | Gemini 3.8 flash | 25,254 | 39 | — | $0.10 |
 | 2026-10-27 | Gemini 3.8 flash | 18,200 | 420 | — | $0.10 |
 | 2026-12-04 | GitHub Copilot | — | — | — | — |
+| 2026-12-05 | GitHub Copilot | — | — | Session work | — |
 
 *Цените са изчислени по официалния ценоразпис на Google Gemini API (октомври 2026).*
 
