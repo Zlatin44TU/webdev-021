@@ -1,6 +1,11 @@
 const readline = require('node:readline');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createDatabase } = require('../src/db');
+const labService = require('../src/services/labService');
+const authData = require('../src/data/authData');
+
+const projectDb = createDatabase(process.env.DATABASE_PATH || 'lab-booking.sqlite');
 
 // The lectures, read once when the server starts.
 const lectures = JSON.parse(fs.readFileSync(path.join(__dirname, 'lectures.json'), 'utf8'));
@@ -25,6 +30,26 @@ const tools = [
     name: 'list_lectures',
     description: 'List the number and title of every course lecture. Use it when asked what the course covers.',
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'list_lab_sessions',
+    description: 'List upcoming lab sessions with capacity, equipment, and remaining places.',
+    inputSchema: { type: 'object', properties: { userId: { type: 'integer' } }, required: ['userId'] },
+  },
+  {
+    name: 'get_lab_session',
+    description: 'Retrieve one lab session and its current availability by session id.',
+    inputSchema: { type: 'object', properties: { userId: { type: 'integer' }, sessionId: { type: 'integer' } }, required: ['userId', 'sessionId'] },
+  },
+  {
+    name: 'create_lab_booking',
+    description: 'Create a student booking only when the session exists and has capacity.',
+    inputSchema: { type: 'object', properties: { userId: { type: 'integer' }, sessionId: { type: 'integer' } }, required: ['userId', 'sessionId'] },
+  },
+  {
+    name: 'cancel_lab_booking',
+    description: 'Cancel the caller booking and release its place in the lab session.',
+    inputSchema: { type: 'object', properties: { userId: { type: 'integer' }, sessionId: { type: 'integer' } }, required: ['userId', 'sessionId'] },
   },
 ];
 
@@ -70,6 +95,20 @@ function handle(msg) {
 
     if (name === 'list_lectures') {
       return textResult(msg.id, lectures.map((l) => l.number + '. ' + l.title).join('\n'), false);
+    }
+
+    if (['list_lab_sessions', 'get_lab_session', 'create_lab_booking', 'cancel_lab_booking'].includes(name)) {
+      const user = authData.findUserById(projectDb, args.userId);
+      try {
+        let value;
+        if (name === 'list_lab_sessions') value = labService.listLabSessions(projectDb, user);
+        if (name === 'get_lab_session') value = labService.getLabSession(projectDb, user, args.sessionId);
+        if (name === 'create_lab_booking') value = labService.createLabBooking(projectDb, user, args.sessionId);
+        if (name === 'cancel_lab_booking') value = labService.cancelLabBooking(projectDb, user, args.sessionId);
+        return textResult(msg.id, JSON.stringify(value), false);
+      } catch (error) {
+        return textResult(msg.id, error.message, true);
+      }
     }
 
     // A tool we never offered: the message itself is wrong, so it is a protocol error.

@@ -56,7 +56,10 @@ Lab booking for students and laboratory staff.
 ## Architecture
 <!-- Exercise 3. One request traced through every layer, naming the file for each one,
      plus one place where your own code does not match this layering. -->
-To be completed in Exercise 3.
+- HTTP booking trace: `src/routes/api.js` reads the session and booking id, calls `src/services/labService.js`, which delegates capacity, overlap, and ownership checks to `src/data/labData.js`, and only that data module executes SQLite SQL. The HTTP route translates a service error into a status code and human-readable response.
+- MCP booking trace: `mcp-server/server.js` resolves the caller and calls the same `src/services/labService.js` function used by the HTTP route. MCP tools never execute SQL directly.
+- Model trace: `src/routes/api.js` forwards suggestion requests to `src/model/geminiClient.js`; the provider call is outside the HTTP layer and has a 10-second abort timeout plus a deterministic fallback.
+- One known deviation: the initial Exercise 1 lecture tools in `mcp-server/server.js` read `mcp-server/lectures.json` directly because they are course examples rather than project data. The four Lab Booking tools use the shared project service layer.
 
 ## Acceptance criteria
 <!-- Every criterion carries an id. A test proves it by naming that id in its title, for example
@@ -79,17 +82,17 @@ To be completed in Exercise 3.
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
 | Criterion | Test |
 | --- | --- |
-| AC-1 |  |
-| AC-2 |  |
-| AC-3 |  |
-| AC-4 |  |
-| AC-5 |  |
-| AC-6 |  |
-| AC-7 |  |
-| AC-8 |  |
-| AC-9 |  |
-| AC-10 |  |
+| AC-1 | tests/lab-booking.test.js — `AC-1 a student booking a full session...` |
+| AC-2 | tests/lab-booking.test.js — `AC-2 a student booking an available session...` |
+| AC-3 | tests/lab-booking.test.js — `AC-3 an overlapping student booking...` |
+| AC-4 | tests/lab-booking.test.js — `AC-4 cancelling an upcoming booking...` |
+| AC-5 | tests/lab-booking.test.js — `AC-5 staff creating a session with reversed times...` |
+| AC-6 | tests/lab-booking.test.js — `AC-6 staff cancellation marks every future booking...` |
+| AC-7 | tests/lab-booking.test.js — `AC-7 signed-out users are redirected...` |
+| AC-8 | tests/lab-booking.test.js — `AC-8 password sign-in and linked Google sign-in...` |
+| AC-9 | tests/lab-booking.test.js — `AC-9 model timeout or provider failure...` |
+| AC-10 | tests/lab-booking.test.js — `AC-10 model suggestions are labelled...` |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->
-Filled during Exercise 2 implementation: Lab Booking is a clearly bounded lab session and capacity-management project. No implementation result is claimed here; Exercise 3 onward will fill the slice and traceability notes after tests are written.
+The Exercise 3 implementation currently uses Express, SQLite, shared JavaScript services, and Node's built-in test runner. All ten acceptance criteria have automated tests named with their AC ids. The model integration uses Gemini 2.5 Flash outside the HTTP route, aborts provider calls after 10 seconds, and exposes the specified fallback text. Booking suggestions are labelled and create no database row. HTTP and MCP both reach the shared lab service; SQL remains in data modules. Password and provider account behavior is implemented with explicit verified-owner linking for a matching account. No acceptance criterion was weakened or removed.
