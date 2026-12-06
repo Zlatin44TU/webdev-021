@@ -33,3 +33,10 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Checkpoints: Стартиране на node mcp-server/check.mjs -- npm run --silent mcp (12/12 проверки преминати) и проверка на Git статуса.
 - Went wrong: В README.md транскриптът от ръчната сесия беше непълен (отрязан в началото), а експериментът с описанието и AGENT_LOG.md не бяха попълнени.
 - Changed by hand: Възстанових пълния Session transcript, добавих изводите от експеримента с описанието и попълних логовете и токените за сесиите.
+
+## 2026-12-06 · Exercise 4 application and deployment foundation
+- Goal: Build a deployable lab-booking application for Express, React, PostgreSQL, Docker, CI, MCP, and the Exercise 4 readiness artifacts.
+- Delegated: Copilot implemented the application layers, migration, tests, Docker configuration, coverage gates, and initial readiness/specification documents.
+- Checkpoints: Ran `npm test`, `npm run coverage`, `npm run build`, `node checks/ex2.mjs`, and `node checks/ex3.mjs`.
+- Went wrong: A Docker build could not connect to the local Docker socket. Agent/dependency setup also required normalization to ES modules; the application and MCP server were corrected and tested.
+- Changed by hand: Kept real secrets and live deployment values out of source files. Left live Render, Neon, OAuth, screenshot, and rollback evidence pending manual account setup and browser verification.

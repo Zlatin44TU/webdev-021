@@ -1,5 +1,15 @@
 # Web Development course · your workspace
 
+## Lab booking application
+
+- Install: `npm install`
+- Run migrations and local app: `cp .env.example .env`, fill local values, `npm run migrate`, `npm start`
+- Test: `npm test`
+- Coverage: `npm run coverage`
+- Frontend build: `npm run build`
+- MCP server: `npm run mcp`
+- Docker: `docker build -t myapp .` and `docker run --rm -it -p 3000:3000 --env-file .env myapp`
+
 This repository is your workspace for the whole course: Exercise 1 in `mcp-server/`, and your project (Exercises 2–5) in the rest of it. Everything runs in your browser through GitHub Codespaces, so nothing needs to be installed on your laptop.
 
 By the end you hand in one working application: a backend and a frontend over a real database, sign-in with a password **and** with a provider, a feature that uses a model, your own MCP server over the same data, a UI that holds up on a phone and a keyboard, and tests that trace to the criteria in your spec. The full target is on the course site under **Resources → The course project**, and the questions you will be asked about it are under **Resources → The defence**. Read both before you start Exercise 2.

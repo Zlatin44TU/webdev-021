@@ -8,14 +8,17 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 
 ## Commands
 <!-- How to install, run, test. Keep these exact and working. -->
-- Install: 
-- Run: 
-- Test: 
-- Coverage: 
-- MCP server: 
+- Install: `npm install`
+- Run: `npm start`
+- Test: `npm test`
+- Coverage: `npm run coverage`
+- MCP server: `npm run mcp`
 
 ## Conventions
 <!-- Folder layout, naming, where business rules live, how errors are returned to the client. -->
+- Express routes handle HTTP only.
+- Services hold rules.
+- Data modules contain SQL.
 
 ## Layers
 <!-- Fill in the file or folder for each layer. -->
