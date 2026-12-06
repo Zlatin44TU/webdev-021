@@ -1,0 +1,30 @@
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  email TEXT NOT NULL UNIQUE,
+  password_hash TEXT,
+  name TEXT NOT NULL,
+  google_id TEXT UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS labs (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  capacity INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS bookings (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lab_id INTEGER NOT NULL REFERENCES labs(id),
+  title TEXT NOT NULL,
+  starts_at TIMESTAMPTZ NOT NULL,
+  ends_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT booking_has_positive_duration CHECK (ends_at > starts_at)
+);
+
+INSERT INTO labs (name, capacity) VALUES
+  ('Lab 1', 8),
+  ('Lab 2', 12)
+ON CONFLICT (name) DO NOTHING;
