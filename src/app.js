@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 import express from 'express';
 import cookieParser from 'cookie-parser';
 import path from 'node:path';
@@ -197,7 +198,37 @@ export function createApp({ config, pool, fetchImpl = fetch }) {
       return res.status(400).json({ error: 'Request JSON is invalid' });
     }
     res.status(status).json({ error: status === 500 ? 'Something went wrong. Please try again.' : error.message });
+=======
+const express = require('express');
+const session = require('express-session');
+const { createApiRouter } = require('./routes/api');
+
+function createApp(db, modelClient) {
+  const app = express();
+
+  app.use(express.json());
+  app.use(session({
+    secret: process.env.SESSION_SECRET || 'development-only-session-secret',
+    resave: false,
+    saveUninitialized: false,
+  }));
+
+  app.get('/signin', (req, res) => {
+    res.status(200).json({ signInRequired: true });
+  });
+
+  app.use('/api', createApiRouter(db, modelClient));
+
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    res.status(error.status || 500).json({ error: error.message || 'Internal server error' });
+>>>>>>> 5bc37d558e7e7335198d5236853142046212e4ab
   });
 
   return app;
 }
+<<<<<<< HEAD
+=======
+
+module.exports = { createApp };
+>>>>>>> 5bc37d558e7e7335198d5236853142046212e4ab
