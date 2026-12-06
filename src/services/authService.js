@@ -1,42 +1,32 @@
-const authData = require('../data/authData');
+import bcrypt from 'bcryptjs';
 
-function signUp(db, email, password, role = 'student') {
-  if (!email || !password) {
-    const error = new Error('Email and password are required');
-    error.status = 400;
-    throw error;
-  }
-  if (authData.findUserByEmail(db, email)) {
-    const error = new Error('An account already exists for this email');
-    error.status = 409;
-    throw error;
-  }
-  return authData.createUser(db, email, password, role);
+export function createAuthService(repository) {
+  return {
+    async register({ email, password, name }) {
+      if (!email || !password || !name) {
+        throw Object.assign(new Error('Email, password and name are required'), { status: 400 });
+      }
+      const existing = await repository.findUserByEmail(email.toLowerCase());
+      if (existing) throw Object.assign(new Error('An account already exists for this email'), { status: 409 });
+      if (password.length < 8) {
+        throw Object.assign(new Error('Password must contain at least 8 characters'), { status: 400 });
+      }
+      const passwordHash = await bcrypt.hash(password, 12);
+      return repository.createUser({
+        email: email.toLowerCase(),
+        passwordHash,
+        name,
+        googleId: null,
+      });
+    },
+    async login({ email, password }) {
+      const user = await repository.findUserByEmail(email?.toLowerCase());
+      if (!user?.password_hash) {
+        throw Object.assign(new Error('Invalid email or password'), { status: 401 });
+      }
+      const valid = await bcrypt.compare(password || '', user.password_hash);
+      if (!valid) throw Object.assign(new Error('Invalid email or password'), { status: 401 });
+      return user;
+    },
+  };
 }
-
-function signIn(db, email, password) {
-  const user = authData.verifyPassword(db, email, password);
-  if (!user) {
-    const error = new Error('Invalid email or password');
-    error.status = 401;
-    throw error;
-  }
-  return user;
-}
-
-function signInWithProvider(db, identity) {
-  if (!identity?.providerAccountId || !identity.email) {
-    const error = new Error('Provider identity is incomplete');
-    error.status = 400;
-    throw error;
-  }
-
-  if (identity.providerVerified && identity.ownerVerified) {
-    const linked = authData.linkVerifiedProvider(db, identity.provider || 'google', identity.providerAccountId, identity.email);
-    if (linked) return linked;
-  }
-
-  return authData.createProviderAccount(db, identity.provider || 'google', identity.providerAccountId, identity.email);
-}
-
-module.exports = { signUp, signIn, signInWithProvider };

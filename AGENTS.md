@@ -9,17 +9,16 @@ See `SPEC.md` for goals, non-goals and acceptance criteria.
 ## Commands
 <!-- How to install, run, test. Keep these exact and working. -->
 - Install: `npm install`
-- Run: `npm run mcp` for the MCP server; HTTP application scripts are added in Exercise 3
-- Test: `node checks/ex2.mjs` for this exercise and `npm test` once the test suite is configured
-- Coverage: Add the coverage command in Exercise 3 when the test framework is chosen
+- Run: `npm start`
+- Test: `npm test`
+- Coverage: `npm run coverage`
 - MCP server: `npm run mcp`
 
 ## Conventions
 <!-- Folder layout, naming, where business rules live, how errors are returned to the client. -->
-- Keep HTTP routes in route handlers, business rules in service modules, SQL in data-access modules, and database setup in migrations.
-- Use `AC-n` ids in acceptance criteria and in test titles that prove those criteria.
-- Never place provider keys or session secrets in source files; read them from environment variables.
-- Return human-readable errors from HTTP handlers and preserve independent service-layer rules for HTTP and MCP callers.
+- Express routes handle HTTP only.
+- Services hold rules.
+- Data modules contain SQL.
 
 ## Layers
 <!-- Fill in the file or folder for each layer. -->

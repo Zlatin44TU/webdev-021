@@ -1,11 +1,10 @@
-const readline = require('node:readline');
-const fs = require('node:fs');
-const path = require('node:path');
-const { createDatabase } = require('../src/db');
-const labService = require('../src/services/labService');
-const authData = require('../src/data/authData');
+import readline from 'node:readline';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
 
-const projectDb = createDatabase(process.env.DATABASE_PATH || 'lab-booking.sqlite');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // The lectures, read once when the server starts.
 const lectures = JSON.parse(fs.readFileSync(path.join(__dirname, 'lectures.json'), 'utf8'));
@@ -32,24 +31,34 @@ const tools = [
     inputSchema: { type: 'object', properties: {} },
   },
   {
-    name: 'list_lab_sessions',
-    description: 'List upcoming lab sessions with capacity, equipment, and remaining places.',
-    inputSchema: { type: 'object', properties: { userId: { type: 'integer' } }, required: ['userId'] },
-  },
-  {
-    name: 'get_lab_session',
-    description: 'Retrieve one lab session and its current availability by session id.',
-    inputSchema: { type: 'object', properties: { userId: { type: 'integer' }, sessionId: { type: 'integer' } }, required: ['userId', 'sessionId'] },
+    name: 'list_lab_slots',
+    description: 'List the labs and their configured capacities for lab booking. Only an authenticated MCP user may call it.',
+    inputSchema: { type: 'object', properties: { token: { type: 'string', description: 'MCP session token' } }, required: ['token'] },
   },
   {
     name: 'create_lab_booking',
-    description: 'Create a student booking only when the session exists and has capacity.',
-    inputSchema: { type: 'object', properties: { userId: { type: 'integer' }, sessionId: { type: 'integer' } }, required: ['userId', 'sessionId'] },
+    description: 'Create a lab booking through the shared booking service and its overlap and validation rules.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        token: { type: 'string' },
+        userId: { type: 'integer' },
+        labId: { type: 'integer' },
+        title: { type: 'string' },
+        startsAt: { type: 'string' },
+        endsAt: { type: 'string' },
+      },
+      required: ['token', 'userId', 'labId', 'title', 'startsAt', 'endsAt'],
+    },
   },
   {
-    name: 'cancel_lab_booking',
-    description: 'Cancel the caller booking and release its place in the lab session.',
-    inputSchema: { type: 'object', properties: { userId: { type: 'integer' }, sessionId: { type: 'integer' } }, required: ['userId', 'sessionId'] },
+    name: 'delete_lab_booking',
+    description: 'Remove an owned lab booking through the shared service, which enforces ownership for MCP callers.',
+    inputSchema: {
+      type: 'object',
+      properties: { token: { type: 'string' }, userId: { type: 'integer' }, bookingId: { type: 'integer' } },
+      required: ['token', 'userId', 'bookingId'],
+    },
   },
 ];
 
@@ -59,7 +68,25 @@ function send(reply) {
 }
 
 // Decide what to answer. Return the reply, or null to answer nothing.
-function handle(msg) {
+async function projectService() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
+  const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+  });
+  const [{ createRepository }, { createBookingService }] = await Promise.all([
+    import('../src/data/repository.js'),
+    import('../src/services/bookingService.js'),
+  ]);
+  return { pool, service: createBookingService(createRepository(pool)) };
+}
+
+function authorize(args) {
+  if (!process.env.MCP_TOKEN) return false;
+  return args.token === process.env.MCP_TOKEN;
+}
+
+async function handle(msg) {
   if (msg.method === 'initialize') {
     return {
       jsonrpc: '2.0',
@@ -97,15 +124,29 @@ function handle(msg) {
       return textResult(msg.id, lectures.map((l) => l.number + '. ' + l.title).join('\n'), false);
     }
 
-    if (['list_lab_sessions', 'get_lab_session', 'create_lab_booking', 'cancel_lab_booking'].includes(name)) {
-      const user = authData.findUserById(projectDb, args.userId);
+    if (['list_lab_slots', 'create_lab_booking', 'delete_lab_booking'].includes(name)) {
+      if (!authorize(args)) return textResult(msg.id, 'MCP authentication failed', true);
       try {
-        let value;
-        if (name === 'list_lab_sessions') value = labService.listLabSessions(projectDb, user);
-        if (name === 'get_lab_session') value = labService.getLabSession(projectDb, user, args.sessionId);
-        if (name === 'create_lab_booking') value = labService.createLabBooking(projectDb, user, args.sessionId);
-        if (name === 'cancel_lab_booking') value = labService.cancelLabBooking(projectDb, user, args.sessionId);
-        return textResult(msg.id, JSON.stringify(value), false);
+        const { pool, service } = await projectService();
+        if (name === 'list_lab_slots') {
+          const labs = await service.listLabs();
+          await pool.end();
+          return textResult(msg.id, JSON.stringify(labs), false);
+        }
+        if (name === 'create_lab_booking') {
+          const booking = await service.createBooking({
+            userId: args.userId,
+            labId: args.labId,
+            title: args.title,
+            startsAt: args.startsAt,
+            endsAt: args.endsAt,
+          });
+          await pool.end();
+          return textResult(msg.id, JSON.stringify(booking), false);
+        }
+        const result = await service.deleteBooking({ userId: args.userId, bookingId: args.bookingId });
+        await pool.end();
+        return textResult(msg.id, result ? JSON.stringify(result) : 'Booking deleted', false);
       } catch (error) {
         return textResult(msg.id, error.message, true);
       }
@@ -125,8 +166,8 @@ function handle(msg) {
 
 const lines = readline.createInterface({ input: process.stdin });
 
-lines.on('line', (line) => {
+lines.on('line', async (line) => {
   console.error('got: ' + line);
-  const reply = handle(JSON.parse(line));
+  const reply = await handle(JSON.parse(line));
   if (reply) send(reply);
 });

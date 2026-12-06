@@ -7,10 +7,12 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "coverage": "node --test --experimental-test-coverage tests/*.test.js",
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js",
+    "dev": "node src/server.js",
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
+    "coverage": "c8 --reporter=text --include='src/services/**' --check-coverage --lines=100 --branches=100 node --test test/*.test.js && c8 --reporter=text --include='src/**' --check-coverage --lines=80 node --test test/*.test.js",
+    "migrate": "node src/migrate.js",
     "mcp": "node mcp-server/server.js"
   },
   "repository": {
@@ -18,19 +20,25 @@
     "url": "git+https://github.com/Zlatin44TU/webdev-021.git"
   },
   "keywords": [],
-  "type": "commonjs",
+  "type": "module",
   "bugs": {
     "url": "https://github.com/Zlatin44TU/webdev-021/issues"
   },
   "homepage": "https://github.com/Zlatin44TU/webdev-021#readme",
   "dependencies": {
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^13.2.0",
+    "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
-    "express-session": "^1.19.0"
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "supertest": "^7.3.2"
+    "@vitejs/plugin-react": "^6.3.1",
+    "c8": "^12.0.0",
+    "supertest": "^7.3.2",
+    "vite": "^8.4.1"
   }
 }

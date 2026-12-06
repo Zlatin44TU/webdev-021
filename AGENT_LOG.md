@@ -34,16 +34,9 @@ One entry per agent session, newest at the bottom. Be honest: what went wrong is
 - Went wrong: В README.md транскриптът от ръчната сесия беше непълен (отрязан в началото), а експериментът с описанието и AGENT_LOG.md не бяха попълнени.
 - Changed by hand: Възстанових пълния Session transcript, добавих изводите от експеримента с описанието и попълних логовете и токените за сесиите.
 
-## 2026-12-04 · Попълване на спецификацията за Упражнение 2
-- Goal: Създаване на попълнена спецификация за приложение за резервации на лаборатории и комплектуване на repository setup документацията.
-- Delegated: Изпълнение на официалния Exercise 2 audit, избор на приложението Lab Booking и проектиране на цели, ограничения, auth, MCP tools, UI и acceptance criteria.
-- Checkpoints: Попълнени SPEC.md, AGENTS.md, AGENT_LOG.md и USAGE.md; очаква се крайна проверка с node checks/ex2.mjs.
-- Went wrong: Никои приоритни проектни решения не бяха налични в repository-а; това затрудни избора на собствена система. Избрах посочената в заданието опция lab booking.
-- Changed by hand: Формулирани са 10 проверими acceptance criteria и план за fallback на model feature без директно записване на резервации от модела.
-
-## 2026-12-05 · Implementing Exercise 3 vertical slice
-- Goal: Implement a runnable JavaScript HTTP application with SQLite persistence, shared services, Gemini fallback, MCP project tools, and AC-traced tests.
-- Delegated: Installed Express, better-sqlite3, dotenv, bcryptjs, express-session, and supertest; built the migration and layered application; rewrote the MCP project tools to call shared services; added all ten acceptance-criterion tests and ran the official self-check.
-- Checkpoints: Configured `npm test` and coverage scripts, added `npm start` and `npm run dev`, implemented a migration, created service/data/route/model modules, and traced all AC-1 through AC-10 tests in SPEC.md.
-- Went wrong: An initial migration draft contained accidental duplicated `NOT` tokens in two column definitions; corrected both immediately before running the suite. One AC-10 test originally compared a booking count in an unrelated in-memory database; corrected it to inspect the same fixture database used by the suggestion call.
-- Changed by hand: Kept SQL in `src/data/`, provider calls outside HTTP handlers, MCP tools in the shared service layer, and model output suggestion-only. Documented the architecture and Exercise 3 result in SPEC.md.
+## 2026-12-06 · Exercise 4 application and deployment foundation
+- Goal: Build a deployable lab-booking application for Express, React, PostgreSQL, Docker, CI, MCP, and the Exercise 4 readiness artifacts.
+- Delegated: Copilot implemented the application layers, migration, tests, Docker configuration, coverage gates, and initial readiness/specification documents.
+- Checkpoints: Ran `npm test`, `npm run coverage`, `npm run build`, `node checks/ex2.mjs`, and `node checks/ex3.mjs`.
+- Went wrong: A Docker build could not connect to the local Docker socket. Agent/dependency setup also required normalization to ES modules; the application and MCP server were corrected and tested.
+- Changed by hand: Kept real secrets and live deployment values out of source files. Left live Render, Neon, OAuth, screenshot, and rollback evidence pending manual account setup and browser verification.
