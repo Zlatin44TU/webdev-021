@@ -1,6 +1,10 @@
-const readline = require('node:readline');
-const fs = require('node:fs');
-const path = require('node:path');
+import readline from 'node:readline';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // The lectures, read once when the server starts.
 const lectures = JSON.parse(fs.readFileSync(path.join(__dirname, 'lectures.json'), 'utf8'));
@@ -26,6 +30,36 @@ const tools = [
     description: 'List the number and title of every course lecture. Use it when asked what the course covers.',
     inputSchema: { type: 'object', properties: {} },
   },
+  {
+    name: 'list_lab_slots',
+    description: 'List the labs and their configured capacities for lab booking. Only an authenticated MCP user may call it.',
+    inputSchema: { type: 'object', properties: { token: { type: 'string', description: 'MCP session token' } }, required: ['token'] },
+  },
+  {
+    name: 'create_lab_booking',
+    description: 'Create a lab booking through the shared booking service and its overlap and validation rules.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        token: { type: 'string' },
+        userId: { type: 'integer' },
+        labId: { type: 'integer' },
+        title: { type: 'string' },
+        startsAt: { type: 'string' },
+        endsAt: { type: 'string' },
+      },
+      required: ['token', 'userId', 'labId', 'title', 'startsAt', 'endsAt'],
+    },
+  },
+  {
+    name: 'delete_lab_booking',
+    description: 'Remove an owned lab booking through the shared service, which enforces ownership for MCP callers.',
+    inputSchema: {
+      type: 'object',
+      properties: { token: { type: 'string' }, userId: { type: 'integer' }, bookingId: { type: 'integer' } },
+      required: ['token', 'userId', 'bookingId'],
+    },
+  },
 ];
 
 // Print one reply as one line of JSON on stdout.
@@ -34,7 +68,25 @@ function send(reply) {
 }
 
 // Decide what to answer. Return the reply, or null to answer nothing.
-function handle(msg) {
+async function projectService() {
+  if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not configured');
+  const pool = new pg.Pool({
+    connectionString: process.env.DATABASE_URL,
+    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : undefined,
+  });
+  const [{ createRepository }, { createBookingService }] = await Promise.all([
+    import('../src/data/repository.js'),
+    import('../src/services/bookingService.js'),
+  ]);
+  return { pool, service: createBookingService(createRepository(pool)) };
+}
+
+function authorize(args) {
+  if (!process.env.MCP_TOKEN) return false;
+  return args.token === process.env.MCP_TOKEN;
+}
+
+async function handle(msg) {
   if (msg.method === 'initialize') {
     return {
       jsonrpc: '2.0',
@@ -72,6 +124,34 @@ function handle(msg) {
       return textResult(msg.id, lectures.map((l) => l.number + '. ' + l.title).join('\n'), false);
     }
 
+    if (['list_lab_slots', 'create_lab_booking', 'delete_lab_booking'].includes(name)) {
+      if (!authorize(args)) return textResult(msg.id, 'MCP authentication failed', true);
+      try {
+        const { pool, service } = await projectService();
+        if (name === 'list_lab_slots') {
+          const labs = await service.listLabs();
+          await pool.end();
+          return textResult(msg.id, JSON.stringify(labs), false);
+        }
+        if (name === 'create_lab_booking') {
+          const booking = await service.createBooking({
+            userId: args.userId,
+            labId: args.labId,
+            title: args.title,
+            startsAt: args.startsAt,
+            endsAt: args.endsAt,
+          });
+          await pool.end();
+          return textResult(msg.id, JSON.stringify(booking), false);
+        }
+        const result = await service.deleteBooking({ userId: args.userId, bookingId: args.bookingId });
+        await pool.end();
+        return textResult(msg.id, result ? JSON.stringify(result) : 'Booking deleted', false);
+      } catch (error) {
+        return textResult(msg.id, error.message, true);
+      }
+    }
+
     // A tool we never offered: the message itself is wrong, so it is a protocol error.
     return { jsonrpc: '2.0', id: msg.id, error: { code: -32602, message: 'Unknown tool: ' + name } };
   }
@@ -86,8 +166,8 @@ function handle(msg) {
 
 const lines = readline.createInterface({ input: process.stdin });
 
-lines.on('line', (line) => {
+lines.on('line', async (line) => {
   console.error('got: ' + line);
-  const reply = handle(JSON.parse(line));
+  const reply = await handle(JSON.parse(line));
   if (reply) send(reply);
 });
